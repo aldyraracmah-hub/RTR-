@@ -151,20 +151,55 @@ function Booking() {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [service, setService] = useState("Lepas kunci");
+  const [guarantee, setGuarantee] = useState("KTP + Motor");
+  const [nik, setNik] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+
   const days = start && end ? Math.max(0, Math.ceil((new Date(end) - new Date(start)) / 86400000)) + 1 : 0;
   const total = car?.price ? car.price * days : null;
+  const isDeposit = service === "Lepas kunci" && guarantee === "Deposit";
 
-  if (!car) return <main className="inner-page"><div className="container not-found"><h1>Mobil tidak ditemukan</h1><Link className="btn btn-primary" to="/armada">Kembali ke mobil</Link></div></main>;
+  const formattedTotal = useMemo(() => {
+    if (!total || !days) return "—";
+    return isDeposit ? `${formatRupiah(total)} + deposit` : formatRupiah(total);
+  }, [total, days, isDeposit]);
+
+  if (!car) {
+    return (
+      <main className="inner-page">
+        <div className="container not-found">
+          <h1>Mobil tidak ditemukan</h1>
+          <Link className="btn btn-primary" to="/armada">Kembali ke mobil</Link>
+        </div>
+      </main>
+    );
+  }
 
   const submit = (e) => {
     e.preventDefault();
     if (!start || !end || days < 1) return setError("Pilih tanggal mulai dan selesai yang valid.");
     if (!name.trim() || !phone.trim()) return setError("Lengkapi nama dan nomor WhatsApp Anda.");
-    const priceText = total ? formatRupiah(total) : "Konfirmasi harga dengan admin";
+    if (service === "Dengan driver" && !nik.trim()) return setError("Masukkan No. KTP (NIK) Anda.");
+
+    const priceText = total
+      ? isDeposit
+        ? `${formatRupiah(total)} + deposit`
+        : formatRupiah(total)
+      : isDeposit
+        ? "Konfirmasi harga + deposit dengan admin"
+        : "Konfirmasi harga dengan admin";
+
+    const serviceDetail =
+      service === "Lepas kunci"
+        ? [
+            `Jaminan: ${guarantee === "Deposit" ? "Deposit (nominal dibicarakan via chat dengan admin)" : "KTP + Motor"}`,
+            "Ketentuan: Berlaku aturan denda sesuai kesepakatan sewa"
+          ]
+        : [`No. KTP: ${nik.trim()}`];
+
     const message = [
       "Halo Admin RTR, saya ingin melakukan pemesanan mobil.",
       "",
@@ -175,84 +210,254 @@ function Booking() {
       `Tanggal selesai: ${end}`,
       `Durasi: ${days} hari`,
       `Layanan: ${service}`,
+      ...serviceDetail,
       `Estimasi biaya: ${priceText}`,
       note ? `Catatan: ${note}` : ""
     ].filter(Boolean).join("\n");
+
     window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
 
-  return <main className="inner-page booking-page">
-    <div className="container breadcrumb"><Link to="/">Beranda</Link><span>/</span><Link to="/armada">Mobil</Link><span>/</span><b>Pemesanan</b></div>
-    <div className="container booking-layout">
-      <div className="booking-main"><span className="section-kicker">FORM PEMESANAN</span><h1>Atur perjalanan<br/><em>versi Anda.</em></h1><p className="booking-lead">Isi detail di bawah ini. Kami akan meneruskan ringkasan pesanan ke WhatsApp admin RTR.</p>
-        <form className="booking-form" onSubmit={submit}>
-          <div className="form-section"><div className="form-title"><span>01</span><div><h3>Jadwal perjalanan</h3><p>Kapan Anda membutuhkan mobil?</p></div></div>
-            <div className="form-row"><label>Tanggal mulai<input required type="date" min={new Date().toISOString().split("T")[0]} value={start} onChange={e => {setStart(e.target.value);setError("");}}/></label><label>Tanggal selesai<input required type="date" min={start || new Date().toISOString().split("T")[0]} value={end} onChange={e => {setEnd(e.target.value);setError("");}}/></label></div>
-            {days > 0 && <div className="duration-hint"><Clock3 size={16}/> Durasi sewa: <strong>{days} hari</strong></div>}
-          </div>
-         <div className="form-section">
-            <div className="form-title">
-              <span>02</span>
-              <div>
-                <h3>Pilih jenis layanan</h3>
-                <p>Sesuaikan dengan gaya perjalanan Anda.</p>
+  return (
+    <main className="inner-page booking-page">
+      <div className="container breadcrumb">
+        <Link to="/">Beranda</Link><span>/</span>
+        <Link to="/armada">Mobil</Link><span>/</span>
+        <b>Pemesanan</b>
+      </div>
+
+      <div className="container booking-layout">
+        <div className="booking-main">
+          <span className="section-kicker">FORM PEMESANAN</span>
+          <h1>Atur perjalanan<br /><em>versi Anda.</em></h1>
+          <p className="booking-lead">
+            Isi detail di bawah ini. Kami akan meneruskan ringkasan pesanan ke WhatsApp admin RTR.
+          </p>
+
+          <form className="booking-form" onSubmit={submit}>
+            {/* 01. Jadwal */}
+            <div className="form-section">
+              <div className="form-title">
+                <span>01</span>
+                <div>
+                  <h3>Jadwal perjalanan</h3>
+                  <p>Kapan Anda membutuhkan mobil?</p>
+                </div>
               </div>
-            </div>
-            <div className="service-choices">
-              <button
-                type="button"
-                className={service === "Lepas kunci" ? "choice selected" : "choice"}
-                onClick={() => setService("Lepas kunci")}
-              >
-                <KeyIcon />
-                <b>Lepas kunci</b>
-                <small>Anda menyetir sendiri</small>
-                {service === "Lepas kunci" && <Check className="choice-check" />}
-              </button>
-              <button
-                type="button"
-                className={service === "Dengan driver" ? "choice selected" : "choice"}
-                onClick={() => setService("Dengan driver")}
-              >
-                <CarFront />
-                <b>Dengan driver</b>
-                <small>Perjalanan bersama sopir</small>
-                {service === "Dengan driver" && <Check className="choice-check" />}
-              </button>
+              <div className="form-row">
+                <label>
+                  Tanggal mulai
+                  <input
+                    required
+                    type="date"
+                    min={new Date().toISOString().split("T")[0]}
+                    value={start}
+                    onChange={e => { setStart(e.target.value); setError(""); }}
+                  />
+                </label>
+                <label>
+                  Tanggal selesai
+                  <input
+                    required
+                    type="date"
+                    min={start || new Date().toISOString().split("T")[0]}
+                    value={end}
+                    onChange={e => { setEnd(e.target.value); setError(""); }}
+                  />
+                </label>
+              </div>
+              {days > 0 && (
+                <div className="duration-hint">
+                  <Clock3 size={16} /> Durasi sewa: <strong>{days} hari</strong>
+                </div>
+              )}
             </div>
 
+            {/* 02. Jenis Layanan & Jaminan */}
+            <div className="form-section">
+              <div className="form-title">
+                <span>02</span>
+                <div>
+                  <h3>Pilih jenis layanan</h3>
+                  <p>Sesuaikan dengan gaya perjalanan Anda.</p>
+                </div>
+              </div>
+
+              <div className="service-choices">
+                <button
+                  type="button"
+                  className={service === "Lepas kunci" ? "choice selected" : "choice"}
+                  onClick={() => { setService("Lepas kunci"); setError(""); }}
+                >
+                  <KeyIcon />
+                  <b>Lepas kunci</b>
+                  <small>Anda menyetir sendiri</small>
+                  {service === "Lepas kunci" && <Check className="choice-check" />}
+                </button>
+
+                <button
+                  type="button"
+                  className={service === "Dengan driver" ? "choice selected" : "choice"}
+                  onClick={() => { setService("Dengan driver"); setError(""); }}
+                >
+                  <CarFront />
+                  <b>Dengan driver</b>
+                  <small>Perjalanan bersama sopir</small>
+                  {service === "Dengan driver" && <Check className="choice-check" />}
+                </button>
+              </div>
+
+              {/* Opsi Jaminan jika Lepas Kunci */}
+              {service === "Lepas kunci" ? (
+                <div className="terms-box">
+                  <strong>Pilih Jaminan Lepas Kunci:</strong>
+                  <div className="guarantee-choices">
+                    <button
+                      type="button"
+                      className={guarantee === "KTP + Motor" ? "guarantee-pill active" : "guarantee-pill"}
+                      onClick={() => setGuarantee("KTP + Motor")}
+                    >
+                      <b>KTP + Motor</b>
+                      <small>Menyerahkan dokumen KTP & unit motor</small>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={guarantee === "Deposit" ? "guarantee-pill active" : "guarantee-pill"}
+                      onClick={() => setGuarantee("Deposit")}
+                    >
+                      <b>Deposit (Tidak ada motor)</b>
+                      <small>Nominal deposit dibicarakan via chat dengan admin</small>
+                    </button>
+                  </div>
+                  <p className="terms-note">
+                    * Berlaku ketentuan denda sesuai aturan sewa RTR.
+                  </p>
+                </div>
+              ) : (
+                <div className="terms-box">
+                  <strong>Syarat Dengan Driver (Tidak Lepas Kunci):</strong>
+                  <label style={{ marginTop: "10px", marginBottom: 0 }}>
+                    No. KTP (NIK)
+                    <input
+                      required
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={16}
+                      value={nik}
+                      onChange={e => { setNik(e.target.value); setError(""); }}
+                      placeholder="Masukkan 16 digit NIK KTP Anda"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* 03. Data Pemesan */}
+            <div className="form-section">
+              <div className="form-title">
+                <span>03</span>
+                <div>
+                  <h3>Data pemesan</h3>
+                  <p>Admin akan menghubungi Anda untuk konfirmasi.</p>
+                </div>
+              </div>
+              <div className="form-row">
+                <label>
+                  Nama lengkap
+                  <input
+                    required
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    placeholder="Masukkan nama Anda"
+                  />
+                </label>
+                <label>
+                  Nomor WhatsApp
+                  <input
+                    required
+                    type="tel"
+                    value={phone}
+                    onChange={e => setPhone(e.target.value)}
+                    placeholder="Contoh: 0812xxxxxxxx"
+                  />
+                </label>
+              </div>
+              <label>
+                Catatan tambahan
+                <textarea
+                  value={note}
+                  onChange={e => setNote(e.target.value)}
+                  placeholder="Tujuan perjalanan atau kebutuhan khusus (opsional)"
+                  rows="3"
+                />
+              </label>
+            </div>
+
+            {error && <p className="form-error">{error}</p>}
+            <button type="submit" className="btn btn-primary submit-btn">
+              Lanjutkan ke WhatsApp <ArrowUpRight size={18} />
+            </button>
+            <p className="form-disclaimer">
+              <ShieldCheck size={15} /> Pemesanan akan dikonfirmasi kembali oleh admin. Harga dan ketersediaan mengikuti konfirmasi admin.
+            </p>
+          </form>
+        </div>
+
+        {/* Ringkasan di Samping */}
+        <aside className="booking-aside">
+          <div className="summary-card">
+            <span className="section-kicker">PILIHAN ANDA</span>
+            <img className="summary-image" src={car.image} alt={car.name} />
+            <div className="summary-category">{car.category}</div>
+            <h3>{car.name}</h3>
+            <div className="summary-spec">
+              <span><Users size={15} />{car.seats} kursi</span>
+              <span><Gauge size={15} />{car.transmission}</span>
+            </div>
+            <div className="summary-price">
+              <small>Harga sewa</small>
+              <strong>{car.price ? formatRupiah(car.price) : "Hubungi admin"}</strong>
+              <small>{car.price ? "per hari" : "per perjalanan"}</small>
+            </div>
+            <div className="summary-total">
+              <span>Durasi</span>
+              <b>{days ? `${days} hari` : "Belum dipilih"}</b>
+            </div>
+            <div className="summary-total">
+              <span>Jenis layanan</span>
+              <b>{service}</b>
+            </div>
             {service === "Lepas kunci" && (
-              <div className="terms-box">
-                <strong>Syarat & Dokumen Sewa Lepas Kunci:</strong>
-               <ul>
-                  <li>Dokumen (KTP).</li>
-                  <li>Motor (kalau tidak ada motor, pakai deposit).</li>
-                  <li>Ketentuan denda.</li>
-              </ul>
+              <div className="summary-total">
+                <span>Jaminan</span>
+                <b>{guarantee}</b>
               </div>
             )}
+            <div className="summary-grand">
+              <span>Estimasi total</span>
+              <strong>{formattedTotal}</strong>
+            </div>
+            <small className="summary-foot">
+              * {isDeposit ? "Nominal deposit akan dikonfirmasi via chat dengan admin. " : ""}
+              Estimasi belum termasuk biaya tambahan (jika ada). Harga final dikonfirmasi admin.
+            </small>
           </div>
-          <div className="form-section"><div className="form-title"><span>03</span><div><h3>Data pemesan</h3><p>Admin akan menghubungi Anda untuk konfirmasi.</p></div></div>
-            <div className="form-row"><label>Nama lengkap<input required value={name} onChange={e => setName(e.target.value)} placeholder="Masukkan nama Anda"/></label><label>Nomor WhatsApp<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Contoh: 0812xxxxxxxx"/></label></div>
-            <label>Catatan tambahan <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Tujuan perjalanan atau kebutuhan khusus (opsional)" rows="3"/></label>
+
+          <div className="help-card">
+            <Headphones />
+            <div>
+              <b>Perlu bantuan?</b>
+              <p>Admin kami siap membantu pilihan perjalanan Anda.</p>
+              <WhatsAppLink className="text-link" message="Halo RTR, saya butuh bantuan terkait pemesanan.">
+                Chat admin <ArrowUpRight size={15} />
+              </WhatsAppLink>
+            </div>
           </div>
-          {error && <p className="form-error">{error}</p>}
-          <button type="submit" className="btn btn-primary submit-btn">Lanjutkan ke WhatsApp <ArrowUpRight size={18}/></button>
-          <p className="form-disclaimer"><ShieldCheck size={15}/> Pemesanan akan dikonfirmasi kembali oleh admin. Harga dan ketersediaan mengikuti konfirmasi admin.</p>
-        </form>
+        </aside>
       </div>
-      <aside className="booking-aside"><div className="summary-card">
-        <span className="section-kicker">PILIHAN ANDA</span><img className="summary-image" src={car.image} alt={car.name}/>
-        <div className="summary-category">{car.category}</div><h3>{car.name}</h3>
-        <div className="summary-spec"><span><Users size={15}/>{car.seats} kursi</span><span><Gauge size={15}/>{car.transmission}</span></div>
-        <div className="summary-price"><small>Harga sewa</small><strong>{car.price ? formatRupiah(car.price) : "Hubungi admin"}</strong><small>{car.price ? "per hari" : "per perjalanan"}</small></div>
-        <div className="summary-total"><span>Durasi</span><b>{days ? `${days} hari` : "Belum dipilih"}</b></div>
-        <div className="summary-total"><span>Jenis layanan</span><b>{service}</b></div>
-        <div className="summary-grand"><span>Estimasi total</span><strong>{total && days ? formatRupiah(total) : "—"}</strong></div>
-        <small className="summary-foot">* Estimasi belum termasuk biaya tambahan (jika ada). Harga final dikonfirmasi admin.</small>
-      </div><div className="help-card"><Headphones/><div><b>Perlu bantuan?</b><p>Admin kami siap membantu pilihan perjalanan Anda.</p><WhatsAppLink className="text-link" message="Halo RTR, saya butuh bantuan terkait pemesanan.">Chat admin <ArrowUpRight size={15}/></WhatsAppLink></div></div></aside>
-    </div>
-  </main>;
+    </main>
+  );
 }
 
 function KeyIcon() { return <Zap size={21}/>; }
