@@ -190,11 +190,47 @@ function Booking() {
             <div className="form-row"><label>Tanggal mulai<input required type="date" min={new Date().toISOString().split("T")[0]} value={start} onChange={e => {setStart(e.target.value);setError("");}}/></label><label>Tanggal selesai<input required type="date" min={start || new Date().toISOString().split("T")[0]} value={end} onChange={e => {setEnd(e.target.value);setError("");}}/></label></div>
             {days > 0 && <div className="duration-hint"><Clock3 size={16}/> Durasi sewa: <strong>{days} hari</strong></div>}
           </div>
-          <div className="form-section"><div className="form-title"><span>02</span><div><h3>Pilih jenis layanan</h3><p>Sesuaikan dengan gaya perjalanan Anda.</p></div></div>
-            <div className="service-choices">
-              <button type="button" className={service === "Lepas kunci" ? "choice selected" : "choice"} onClick={() => setService("Lepas kunci")}><KeyIcon/><b>Lepas kunci</b><small>Anda menyetir sendiri</small>{service === "Lepas kunci" && <Check className="choice-check"/>}</button>
-              <button type="button" className={service === "Dengan driver" ? "choice selected" : "choice"} onClick={() => setService("Dengan driver")}><CarFront/><b>Dengan driver</b><small>Perjalanan bersama sopir</small>{service === "Dengan driver" && <Check className="choice-check"/>}</button>
+         <div className="form-section">
+            <div className="form-title">
+              <span>02</span>
+              <div>
+                <h3>Pilih jenis layanan</h3>
+                <p>Sesuaikan dengan gaya perjalanan Anda.</p>
+              </div>
             </div>
+            <div className="service-choices">
+              <button
+                type="button"
+                className={service === "Lepas kunci" ? "choice selected" : "choice"}
+                onClick={() => setService("Lepas kunci")}
+              >
+                <KeyIcon />
+                <b>Lepas kunci</b>
+                <small>Anda menyetir sendiri</small>
+                {service === "Lepas kunci" && <Check className="choice-check" />}
+              </button>
+              <button
+                type="button"
+                className={service === "Dengan driver" ? "choice selected" : "choice"}
+                onClick={() => setService("Dengan driver")}
+              >
+                <CarFront />
+                <b>Dengan driver</b>
+                <small>Perjalanan bersama sopir</small>
+                {service === "Dengan driver" && <Check className="choice-check" />}
+              </button>
+            </div>
+
+            {service === "Lepas kunci" && (
+              <div className="terms-box">
+                <strong>Syarat & Dokumen Sewa Lepas Kunci:</strong>
+               <ul>
+                  <li>Dokumen (KTP).</li>
+                  <li>Motor (kalau tidak ada motor, pakai deposit).</li>
+                  <li>Ketentuan denda.</li>
+              </ul>
+              </div>
+            )}
           </div>
           <div className="form-section"><div className="form-title"><span>03</span><div><h3>Data pemesan</h3><p>Admin akan menghubungi Anda untuk konfirmasi.</p></div></div>
             <div className="form-row"><label>Nama lengkap<input required value={name} onChange={e => setName(e.target.value)} placeholder="Masukkan nama Anda"/></label><label>Nomor WhatsApp<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Contoh: 0812xxxxxxxx"/></label></div>
