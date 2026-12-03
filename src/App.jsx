@@ -6,6 +6,7 @@ import {
   MessageCircle, ShieldCheck, SlidersHorizontal, Users, X, Zap
 } from "lucide-react";
 import { cars, formatRupiah } from "./data/cars";
+import ChatAssistant from "./components/ChatAssistant";
 
 const WA_NUMBER = "6282162503778";
 
@@ -463,5 +464,5 @@ function Booking() {
 function KeyIcon() { return <Zap size={21}/>; }
 
 export default function App() {
-  return <><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/armada" element={<Fleet/>}/><Route path="/booking/:id" element={<Booking/>}/><Route path="*" element={<Home/>}/></Routes><Footer/><a className="floating-wa" href={`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent("Halo RTR, saya ingin bertanya tentang rental mobil.")}`} target="_blank" rel="noreferrer" aria-label="Chat WhatsApp"><MessageCircle size={23}/><span>Chat Admin</span></a></>;
+  return <><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/armada" element={<Fleet/>}/><Route path="/booking/:id" element={<Booking/>}/><Route path="*" element={<Home/>}/></Routes><Footer/><ChatAssistant/><a className="floating-wa" href={`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent("Halo RTR, saya ingin bertanya tentang rental mobil.")}`} target="_blank" rel="noreferrer" aria-label="Chat WhatsApp"><MessageCircle size={23}/><span>Chat Admin</span></a></>;
 }
